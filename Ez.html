@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sistem Hatası</title>
+    <style>
+        body {
+            background-color: black;
+            color: red;
+            margin: 0;
+            overflow: hidden;
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            text-align: center;
+        }
+
+        /* Agresif Sarsıntı Efekti */
+        @keyframes extremeShake {
+            0% { transform: translate(1px, 1px) rotate(0deg) scale(1); }
+            10% { transform: translate(-3px, -2px) rotate(-2deg) scale(1.1); }
+            20% { transform: translate(-5px, 0px) rotate(2deg) scale(0.9); }
+            30% { transform: translate(5px, 4px) rotate(0deg) scale(1.2); }
+            40% { transform: translate(1px, -1px) rotate(2deg) scale(1); }
+            50% { transform: translate(-1px, 3px) rotate(-2deg) scale(1.1); }
+            60% { transform: translate(-4px, 1px) rotate(0deg) scale(0.8); }
+            100% { transform: translate(1px, -2px) rotate(-1deg) scale(1); }
+        }
+
+        .shake { animation: extremeShake 0.1s infinite; }
+
+        #maomao { width: 90%; max-width: 400px; border-radius: 15px; display: none; margin-bottom: 20px; }
+        
+        button {
+            padding: 20px 40px;
+            background: none;
+            border: 2px solid red;
+            color: red;
+            font-size: 20px;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        #warning-text { display: none; margin-top: 10px; font-weight: bold; text-shadow: 0 0 5px red; }
+        
+        /* Ekranı yansıtmak için eklendi */
+        #screen-preview { 
+            display: none; 
+            width: 80%; 
+            max-width: 500px;
+            border: 3px solid red; 
+            border-radius: 10px; 
+            box-shadow: 0 0 20px red;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body onclick="startInfection()">
+
+    <div id="setup">
+        <button>MEOW BAŞLAT</button>
+    </div>
+
+    <img id="maomao" src="maomao.jpg">
+    
+    <!-- Kullanıcının ekranını yansıtacak video elementi -->
+    <video id="screen-preview" autoplay playsinline muted></video>
+
+    <div id="warning-text">SİSTEM MAOMAO TARAFINDAN ZEHİRLENDİ!<br>Homat el-Diyar Çalıyor...<br><span id="capture-status"></span></div>
+
+    <audio id="mars" src="mars.mp3" loop></audio>
+
+    <script>
+        const mars = document.getElementById('mars');
+        const img = document.getElementById('maomao');
+        const text = document.getElementById('warning-text');
+        const statusText = document.getElementById('capture-status');
+        const setup = document.getElementById('setup');
+        const videoPreview = document.getElementById('screen-preview');
+        
+        let isActivated = false;
+
+        async function startInfection() {
+            // Birden fazla kez tetiklenmesini engellemek için
+            if (isActivated) return;
+            isActivated = true;
+
+            // 1. Ses Bombası (Kullanıcı etkileşimi gerektiği için çalışacaktır)
+            mars.volume = 1.0;
+            mars.play().catch(e => console.log("Otomatik oynatma engellendi", e));
+
+            // 2. Görsel ve Yazı
+            setup.style.display = "none";
+            img.style.display = "block";
+            text.style.display = "block";
+            document.body.classList.add('shake');
+
+            // 3. Tam Ekran Kilidi
+            if (document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(e => console.log("Tam ekran engellendi", e));
+            }
+
+            // 4. Titreşim (Mobil cihazlarda)
+            if (navigator.vibrate) {
+                navigator.vibrate([500, 200, 500, 200, 1000]);
+            }
+
+            // 5. SCREEN CAPTURE API (MediaProjection Alternatifi)
+            if (navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+                try {
+                    statusText.innerHTML = "<br>EKRAN VERİLERİ ÇEKİLİYOR...";
+                    
+                    // Tarayıcıdan ekran kaydı izni istiyoruz
+                    const stream = await navigator.mediaDevices.getDisplayMedia({
+                        video: { cursor: "always" },
+                        audio: false
+                    });
+                    
+                    // Kullanıcı izin verirse, kendi ekranını ona geri yansıt
+                    videoPreview.style.display = "block";
+                    videoPreview.srcObject = stream;
+                    statusText.innerHTML = "<br>EKRANINIZ KAYDEDİLİYOR! HİÇBİR YERE KAÇAMAZSINIZ!";
+
+                    // Kullanıcı alttaki "paylaşımı durdur" butonuna basarsa:
+                    stream.getVideoTracks()[0].onended = () => {
+                        alert("BAĞLANTI KOPTU AMA MAOMAO HALA İÇERİDE!");
+                        videoPreview.style.display = "none";
+                        statusText.innerHTML = "<br>VERİ TRANSFERİ TAMAMLANDI.";
+                    };
+                } catch (err) {
+                    // Kullanıcı izni reddederse
+                    console.error("Ekran erişimi reddedildi:", err);
+                    statusText.innerHTML = "<br>EKRAN ERİŞİMİ REDDEDİLDİ AMA VİRÜS AKTİF!";
+                }
+            } else {
+                statusText.innerHTML = "<br>Bu cihazda ekran hırsızlığı desteklenmiyor, şanslısın.";
+            }
+        }
+
+        // 6. Çıkışı Engelleme
+        window.onbeforeunload = function() {
+            return "Maomao'nun zehri hala damarlarında!";
+        };
+
+        // Sayfada kalmayı zorla
+        history.pushState(null, null, location.href);
+        window.onpopstate = function () {
+            history.go(1);
+            alert("MAOMAO'DAN KAÇAMAZSIN!");
+        };
+    </script>
+</body>
+</html>
